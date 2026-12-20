@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>脆弱性報道の比較｜SecurityReport 2026年12月</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#152d43;background:#f3f6f8;font:15px/1.55 system-ui,"Yu Gothic UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1150px;margin:auto;padding:22px 26px}
+header{background:#142f47;color:white;border-bottom:4px solid #36bca7}
+header>div,.intro,.result{display:flex;align-items:center;gap:20px;justify-content:space-between}
+header small{letter-spacing:.12em;color:#94edd9;font-weight:650}
+h1,h2,p{margin:0}
+h1{font-size:clamp(21px,3vw,27px);letter-spacing:.02em}
+h2{font-size:17px}
+header p{font-size:13px;color:#deecf3}
+section,details{background:white;border:1px solid #d8e2e9;border-radius:10px;overflow:hidden;margin-bottom:16px}
+.intro,details{padding:18px 22px}
+.intro>div{flex:1}
+p,li{line-height:1.7}
+.intro p,details,small,.muted{font-size:13px;color:#475f72}
+.intro p{margin-top:8px}
+select,button{font:inherit;color:inherit;background:#f7fafc;cursor:pointer;border:1px solid #b8ceda;border-radius:6px;padding:7px}
+select{max-width:100%;width:390px;margin-top:8px}
+button{padding:6px 13px;width:100%;font-weight:650;min-width:60px}
+button:hover{border-color:#076a60}
+button[aria-pressed=true]{background:#076a60;color:white;border-color:#076a60}
+:focus-visible{outline:3px solid #df7f00;outline-offset:3px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+th,td{padding:11px 15px;border-top:1px solid #e4ebf0;vertical-align:middle}
+th{font-weight:600}
+thead th{color:#455d70;font-size:13px;background:#f6f9fb}
+.matrix{width:43%;text-align:center}
+.matrix th,.matrix td{border:0;padding:3px;white-space:nowrap;background:white}
+.matrix th{font-size:13px;color:#41596b}
+.result{padding:15px 20px;background:#e3f4f0;color:#174c46;gap:8px;flex-wrap:wrap}
+.result strong{font-size:22px}
+a{color:#115c95;text-underline-offset:3px;text-decoration-color:#a0bfd5}
+a:hover{text-decoration-color:currentColor}
+.case{min-width:215px}
+.case small,.status small,.score small{display:block;font-weight:400;margin-top:2px}
+.case b{font-size:15px}
+.case span{font-size:12px;padding-right:8px;color:#557186}
+.links{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.links a{display:flex;flex-direction:column;padding:5px 7px;background:#f1f6fa;border-radius:4px;text-decoration:none;font-size:12px}
+.links a:hover{text-decoration:underline}
+.links a.hit{background:#d9f3eb;color:#03574f;box-shadow:inset 0 -2px #0b897b}
+.links a.late{background:#fff4de;color:#8b4900}
+.links time{font-size:13px;font-weight:600}
+.status,.score{white-space:nowrap}
+.yes{color:#06695f}
+.no{color:#935100}
+summary{font-weight:700;color:#25465b;cursor:pointer}
+ul{padding-left:19px;margin-bottom:2px}
+li+li{margin-top:7px}
+footer{font-size:12px;color:#536d81}
+@media(max-width:870px){
+  .intro,header>div{display:block}
+  .matrix{width:100%;margin-top:9px}
+  .list,.list tbody,.list td,.list th{display:block;border:0;padding:0}
+  .list thead{display:none}
+  .list tr{display:grid;grid-template-columns:1fr auto;padding:14px 16px;border-top:1px solid #dae4eb;gap:10px}
+  .list .case,.list .reports{grid-column:1/-1}
+  .status{grid-row:3}
+  .score{text-align:right}
+  .score:before{content:"PoC "}
+  main,header>div{padding:14px}
+  .intro,details,.result{padding:14px}
+  .intro>div{min-width:0}
+  .matrix button{min-width:0;padding:7px 4px}
+}
+@media print{header{background:white;color:#152d43}header small,header p{color:#152d43}body{background:white}tr,section.intro{break-inside:avoid}main{padding:2px}}
+</style>
+</head>
+<body>
+<header><div>
+  <div><small>SECURITY REPORT　/　PoC 01</small><h1>脆弱性報道の比較　2026年12月</h1></div>
+  <p>集計期間　12/1 〜 12/20 14:22（日本時間）<br>JPCERT/CC・CERT-EU・IPA の公表事例から10件</p>
+</div></header>
+<main>
+<section class="intro">
+  <div>
+    <h2><label for="scope">どの媒体を監視するか</label></h2>
+    <select id="scope">
+      <option value="current">現行4社</option>
+      <option value="all">現行4社 ＋ ITmedia系</option>
+      <option value="jp">国内4社（ITmedia系を含む）</option>
+    </select>
+    <p id="outlets"></p>
+    <p>表の件数を選ぶと、その条件に届く案件と掲載時刻を確認できます。各社の初報を1件ずつ数えます。</p>
+  </div>
+  <table class="matrix" aria-label="初報からの時間と報道社数ごとの該当件数">
+    <thead><tr><th>初報から</th><th>1社以上</th><th>2社以上</th><th>3社以上</th></tr></thead>
+    <tbody id="grid"></tbody>
+  </table>
+</section>
+<section>
+  <div class="result">
+    <h2 id="result" aria-live="polite"></h2>
+    <small>緑の下線が条件を満たした記事。黄色は時間外。時刻と機関名から出典を開けます。</small>
+  </div>
+  <table class="list" aria-label="10案件の確認結果">
+    <thead><tr><th>案件・公的機関の公表日</th><th>記事の掲載順（日本時間）</th><th>報道条件</th><th>PoC 初回集計</th></tr></thead>
+    <tbody id="cases"></tbody>
+  </table>
+</section>
+<details open>
+  <summary>集計方法と読み方</summary>
+  <ul>
+    <li>公的機関が取り上げたサーバー、ネットワーク機器、ライブラリなどから選んだ10案件です。全脆弱性の検出率や、余分な通知の頻度は求められません。機関の公表日は各資料の表記に従い、後日の更新日は使いません。</li>
+    <li>対象媒体で確認できた記事のうち、その案件を主題にした各社最初の1本を手作業で照合しました。同一系列の続報、転載、月例一覧は除外し、ITmedia NEWS・エンタープライズ・キーマンズネット・TechTargetジャパンは1社にまとめています。公的機関やベンダーは社数に含めません。「未確認」は調査範囲で該当する記事を確認できなかったことを示します。</li>
+    <li>選択した媒体の最初の掲載から指定時間内に、必要な社数に達したかを判定します。掲載時刻は記事・公開メタデータ・日別RSSから取得し、日本時間の分単位で表示します。初報からの差は最も近い分に丸めています。RSSへの反映の遅れや定期取得の間隔、機械的な照合の成否は含みません。</li>
+    <li>Citrix は同じ発表の複数CVEを1案件としました。Cisco ASA / FTD は<a href="https://www.security-next.com/194225" target="_blank" rel="noopener noreferrer">12/15の事前予告</a>を分け、CVE公表後を集計しました。PHP は<a href="https://www.php.net/archive/2026.php#2026-12-16-1" target="_blank" rel="noopener noreferrer">公式予告</a>に対する公開前の報道だけを数えました。表の IPA 資料は公開後の確認用です。</li>
+    <li>右端は12/20初回同期時点の保存点数です。70点以上が速報水準で、初回の過去分は通知されません。予告や記事の掲載時点で何点だったかは未検証です。媒体を切り替えてもこの列は変わりません。</li>
+  </ul>
+</details>
+<footer>SecurityReport　/　収集条件の検討用資料　・　ローカルの保存データと公開記事を使用　・　リンク先の閲覧にはインターネット接続が必要です。</footer>
+</main>
+<script id="observations" type="application/json">
+[
+  {
+    "name": "Movable Type",
+    "id": "CVE-2026-125615",
+    "summary": "OSコマンドの不正実行",
+    "agency": "JPCERT/CC 12/1",
+    "source": "https://www.jpcert.or.jp/at/2026/at260036.html",
+    "score": 80,
+    "articles": [
+      {
+        "media": "窓の杜",
+        "at": "2026-12-01T13:05:00+09:00",
+        "url": "https://forest.watch.impress.co.jp/docs/news/2160788.html"
+      },
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-01T15:20:34+09:00",
+        "url": "https://www.security-next.com/193580"
+      },
+      {
+        "media": "キーマンズネット",
+        "at": "2026-12-02T14:10+09:00",
+        "url": "https://kn.itmedia.co.jp/kn/article/2612/02/2000003634/"
+      }
+    ]
+  },
+  {
+    "name": "Microsoft Exchange Server",
+    "id": "CVE-2026-145693",
+    "summary": "Webメールでのなりすまし",
+    "agency": "CERT-EU 12/7",
+    "source": "https://cert.europa.eu/publications/security-advisories/2026-023/",
+    "score": 65,
+    "articles": [
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-07T12:19:32+09:00",
+        "url": "https://www.security-next.com/193839"
+      },
+      {
+        "media": "BleepingComputer",
+        "at": "2026-12-07T17:30:41+09:00",
+        "url": "https://www.bleepingcomputer.com/news/security/microsoft-warns-of-exchange-server-zero-day-exploited-in-attacks/"
+      }
+    ]
+  },
+  {
+    "name": ".NET Framework",
+    "id": "CVE-2026-142748",
+    "summary": "NemesIIS によるリモートコード実行",
+    "agency": "JPCERT/CC 12/10",
+    "source": "https://www.jpcert.or.jp/at/2026/at260039.html",
+    "score": 100,
+    "articles": [
+      {
+        "media": "ITmedia NEWS",
+        "at": "2026-12-09T15:27+09:00",
+        "url": "https://www.itmedia.co.jp/news/article/2612/09/2000003868/"
+      },
+      {
+        "media": "BleepingComputer",
+        "at": "2026-12-09T18:00:37+09:00",
+        "url": "https://www.bleepingcomputer.com/news/security/nemesiis-flaw-exposes-microsoft-iis-servers-to-zero-click-attacks/"
+      },
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-10T09:08:03+09:00",
+        "url": "https://www.security-next.com/193984"
+      }
+    ]
+  },
+  {
+    "name": "Cisco Secure Email Gateway",
+    "id": "CVE-2026-131530",
+    "summary": "迷惑メール対策機能でのコード注入",
+    "agency": "CERT-EU 12/10",
+    "source": "https://cert.europa.eu/publications/security-advisories/2026-026",
+    "score": 65,
+    "articles": [
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-10T10:43:37+09:00",
+        "url": "https://www.security-next.com/193997"
+      },
+      {
+        "media": "BleepingComputer",
+        "at": "2026-12-10T18:44:22+09:00",
+        "url": "https://www.bleepingcomputer.com/news/security/cisco-warns-of-new-secure-email-gateway-zero-day-exploited-in-attacks/"
+      }
+    ]
+  },
+  {
+    "name": "Citrix NetScaler",
+    "id": "CVE-2026-141110 ほか",
+    "summary": "管理機能の認証回避など、複数の修正",
+    "agency": "CERT-EU 12/10",
+    "source": "https://cert.europa.eu/publications/security-advisories/2026-027/",
+    "score": 50,
+    "articles": []
+  },
+  {
+    "name": "F5 BIG-IP APM",
+    "id": "CVE-2026-145717",
+    "summary": "アクセス制御機能でのコード実行",
+    "agency": "CERT-EU 12/10",
+    "source": "https://cert.europa.eu/publications/security-advisories/2026-025/",
+    "score": 65,
+    "articles": [
+      {
+        "media": "BleepingComputer",
+        "at": "2026-12-11T18:34:17+09:00",
+        "url": "https://www.bleepingcomputer.com/news/security/f5-patches-big-ip-apm-ai-security-flaws-exploited-as-zero-days/"
+      },
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-11T23:53:38+09:00",
+        "url": "https://www.security-next.com/194087"
+      }
+    ]
+  },
+  {
+    "name": "Cisco ASA / FTD",
+    "id": "CVE-2026-131524",
+    "summary": "ファイアウォールのバッファーオーバーフロー",
+    "agency": "JPCERT/CC 12/17",
+    "source": "https://www.jpcert.or.jp/at/2026/at260040.html",
+    "score": 100,
+    "articles": [
+      {
+        "media": "BleepingComputer",
+        "at": "2026-12-17T04:04:36+09:00",
+        "url": "https://www.bleepingcomputer.com/news/security/cisco-warns-of-max-severity-asa-ftd-firewall-flaw-exploited-in-attacks/"
+      },
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-17T09:46:36+09:00",
+        "url": "https://www.security-next.com/194330"
+      }
+    ]
+  },
+  {
+    "name": "PHP 重要更新の予告",
+    "id": "予告時に CVE 未公表",
+    "summary": "修正版の公開前に複数社が報道",
+    "agency": "IPA 12/18",
+    "source": "https://www.ipa.go.jp/security/security-alert/2026/alert20261218.html",
+    "score": 40,
+    "articles": [
+      {
+        "media": "ASCII.jp",
+        "at": "2026-12-17T09:55:00+09:00",
+        "url": "https://ascii.jp/elem/000/004/461/4461723/"
+      },
+      {
+        "media": "窓の杜",
+        "at": "2026-12-17T10:24:06+09:00",
+        "url": "https://forest.watch.impress.co.jp/docs/news/2165505.html"
+      },
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-17T11:32:01+09:00",
+        "url": "https://www.security-next.com/194345"
+      },
+      {
+        "media": "キーマンズネット",
+        "at": "2026-12-17T12:51+09:00",
+        "url": "https://kn.itmedia.co.jp/kn/article/2612/17/2000004127/"
+      }
+    ]
+  },
+  {
+    "name": "Keycloak",
+    "id": "CVE-2026-127227",
+    "summary": "外部の認証サービスを使ったログインの不備",
+    "agency": "CERT-EU 12/17",
+    "source": "https://cert.europa.eu/publications/security-advisories/2026-029/",
+    "score": 50,
+    "articles": []
+  },
+  {
+    "name": "Node.js 26",
+    "id": "CVE-2026-143945",
+    "summary": "同梱の V8 で JSON 処理時にメモリ破損",
+    "agency": "JPCERT/CC 12/18",
+    "source": "https://www.jpcert.or.jp/at/2026/at260041.html",
+    "score": 80,
+    "articles": [
+      {
+        "media": "窓の杜",
+        "at": "2026-12-18T10:24:33+09:00",
+        "url": "https://forest.watch.impress.co.jp/docs/news/2165882.html"
+      },
+      {
+        "media": "Security NEXT",
+        "at": "2026-12-18T11:19:21+09:00",
+        "url": "https://www.security-next.com/194426"
+      },
+      {
+        "media": "ITmedia NEWS",
+        "at": "2026-12-18T12:15+09:00",
+        "url": "https://www.itmedia.co.jp/news/article/2612/18/2000004178/"
+      }
+    ]
+  }
+]
+</script>
+<script>
+"use strict";
+const observations = JSON.parse(document.getElementById("observations").textContent);
+const scope = document.getElementById("scope");
+const grid = document.getElementById("grid");
+const labels = {
+  current: "ASCII.jp、窓の杜、Security NEXT、BleepingComputer",
+  all: "ASCII.jp、窓の杜、Security NEXT、BleepingComputer、ITmedia系",
+  jp: "ASCII.jp、窓の杜、Security NEXT、ITmedia系"
+};
+let hours = 24, companies = 2;
+function timeOf(a) {
+  return Date.parse(a.at);
+}
+function articlesFor(item) {
+  const first = new Map();
+  for (const a of item.articles.slice().sort((a,b) => timeOf(a) - timeOf(b))) {
+    const group = ["ITmedia NEWS", "キーマンズネット"].includes(a.media) ? "ITmedia" : a.media;
+    if (scope.value === "current" && group === "ITmedia") continue;
+    if (scope.value === "jp" && group === "BleepingComputer") continue;
+    if (!first.has(group)) first.set(group, a);
+  }
+  return [...first.values()];
+}
+function meets(articles, h, n) {
+  return articles.length >= n && timeOf(articles[n-1]) - timeOf(articles[0]) <= h*3600000;
+}
+function gap(articles) {
+  if (companies === 1 || articles.length < companies) return "";
+  const minutes = Math.round((timeOf(articles[companies-1]) - timeOf(articles[0]))/60000);
+  return (minutes >= 60 ? Math.floor(minutes/60) + "時間" : "") + minutes%60 + "分後";
+}
+function link(url, label, cls="") {
+  return `<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+}
+function articleLinks(articles) {
+  if (!articles.length) return '<span class="muted">対象媒体で記事を確認できず</span>';
+  return articles.map((a,i) => {
+    const cls = !meets(articles,hours,i+1) ? "late" : i+1 === companies ? "hit" : "";
+    const date = "12/" + Number(a.at.slice(8,10)) + " " + a.at.slice(11,16);
+    return link(a.url, `${a.media}<time datetime="${a.at}">${date}</time>`, cls);
+  }).join("");
+}
+function render() {
+  const selections = observations.map(articlesFor);
+  const count = (h,n) => selections.filter(list => meets(list,h,n)).length;
+  document.getElementById("outlets").textContent = labels[scope.value];
+  for (const button of grid.querySelectorAll("button")) {
+    const h = Number(button.dataset.hours), n = Number(button.dataset.companies);
+    const total = count(h,n);
+    button.textContent = total + "件";
+    button.setAttribute("aria-label", `${h}時間以内に${n}社以上、${total}件`);
+    button.setAttribute("aria-pressed", h === hours && n === companies);
+  }
+  document.getElementById("result").innerHTML =
+    `${hours}時間以内に${companies}社以上　<strong>${count(hours,companies)}</strong> / ${observations.length} 件`;
+  document.getElementById("cases").innerHTML = observations.map((item,i) => {
+    const articles = selections[i];
+    const ok = meets(articles,hours,companies);
+    const status = ok ? "該当" : !articles.length ? "未確認" : articles.length < companies ? "社数不足" : "時間外";
+    const group = item.score === 100 ? "緊急" : item.score >= 70 ? "速報" : item.score >= 60 ? "優先確認" : "日次確認";
+    return `<tr>
+      <th class="case" scope="row"><span>${String(i+1).padStart(2,"0")}</span><b>${item.name}</b>
+        <small>${item.summary}</small><small>${item.id}　${link(item.source,item.agency)}</small></th>
+      <td class="reports"><div class="links">${articleLinks(articles)}</div></td>
+      <td class="status"><b class="${ok ? "yes" : "no"}">${status}</b><small>${gap(articles)}</small></td>
+      <td class="score">${item.score}点<small>${group}</small></td>
+    </tr>`;
+  }).join("");
+}
+for (const h of [6,12,24]) {
+  const row = grid.insertRow();
+  row.innerHTML = `<th scope="row">${h}時間</th>`;
+  for (const n of [1,2,3]) {
+    const button = document.createElement("button");
+    button.dataset.hours = h;
+    button.dataset.companies = n;
+    button.onclick = () => { hours = h; companies = n; render(); };
+    row.insertCell().append(button);
+  }
+}
+scope.onchange = render;
+render();
+</script>
+</body>
+</html>

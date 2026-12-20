@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>直近7日の報道の動き｜SecurityReport</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f8;color:#163249;font:15px/1.65 system-ui,"Yu Gothic UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1140px;margin:auto;padding:23px}
+header{background:#142f47;color:white;border-bottom:4px solid #36bca7}
+header small{letter-spacing:.12em;color:#94edd9}
+h1{font-size:clamp(21px,3.2vw,29px);line-height:1.35;margin:4px 0}
+h2{font-size:16px;margin:0}
+p{margin:5px 0}
+header p{font-size:14px;color:#d1e5ef}
+section,details{border-radius:10px;background:white;border:1px solid #d4e0e5;margin-bottom:16px}
+.controls,details{padding:17px 20px}
+.controls,.line,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.controls p,small,details,.legend,.note{font-size:13px;color:#476175}
+select{padding:9px;border:1px solid #8aa4b5;max-width:100%;border-radius:6px;background:white;font:inherit;color:inherit}
+a{color:#0a6098;text-underline-offset:3px}
+:focus-visible{outline:3px solid #ef990a;outline-offset:2px}
+.line,.legend{padding:13px 19px}
+.line{background:#e1f3ef;border-radius:10px 10px 0 0}
+.legend{border-top:1px solid #dbe7ed}
+.row{display:grid;grid-template-columns:215px minmax(200px,1fr) 85px 85px 80px;align-items:center;text-align:center;padding:14px 20px;gap:8px;border-top:1px solid #dfe8ed}
+.head{font-size:13px;color:#476175;background:#f8fafb;padding-block:9px}
+.name{text-align:left}
+.name small,.name b{display:block}
+.ticks{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:stretch}
+.day{border-radius:5px;font-size:15px;display:flex;flex-direction:column;gap:4px;padding:6px 4px 4px;min-width:0}
+.i0{background:#f2f5f7;color:#647b8c}
+.i1{background:#d4ede8;color:#115a50}
+.i2{background:#96d8ca;color:#07463e}
+.i3{background:#257c73;color:white}
+.i4{background:#105149;color:white}
+.cells{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;height:17px;gap:2px}
+.cells i{background:currentColor;opacity:.79;border-radius:1px}
+.metric{font-weight:650;font-size:17px}
+.metric small,.day em{display:none;font-size:12px;font-weight:400;font-style:normal}
+summary{cursor:pointer;font-weight:700;color:#14364b}
+li{margin:5px 0}
+ul{padding-left:18px;margin-bottom:0}
+@media(max-width:865px){
+  main,header>div{padding:12px}
+  .row{grid-template-columns:repeat(3,1fr);padding:12px;gap:6px}
+  .name,.ticks{grid-column:1/-1}
+  .head{display:none}
+  .day em,.metric small{display:block}
+  .ticks{gap:3px}
+  .day{font-size:14px;padding:4px 1px}
+  .cells{gap:1px}
+  .controls,.line,.legend,details{padding:13px}
+  select{width:100%;font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><div>
+  <small>SECURITY REPORT　/　PoC 01　・　検討用サンプル</small>
+  <h1>直近7日間の報道の動き</h1>
+  <p>2026年12月13日 16時 〜 12月20日 16時（日本時間）　Google ニュース 日本版の検索RSSを集計</p>
+</div></header>
+<main>
+<section class="controls">
+  <div>
+    <h2><label for="mode">どの記事を数えるか</label></h2>
+    <p>同じ検索結果で、見出しや掲載先を絞ったときの違いを確認できます。</p>
+  </div>
+  <select id="mode">
+    <option value="raw">検索結果すべて</option>
+    <option value="matched" selected>見出しの条件に一致</option>
+    <option value="selected">見出しが一致＋指定5媒体に限定</option>
+  </select>
+</section>
+<section>
+  <div class="line"><h2>話題別の掲載件数</h2><small>各列は表示日の16時までの24時間。棒は左から6時間ごとの件数です。</small></div>
+  <div class="row head" aria-hidden="true">
+    <span class="name">話題と検索語</span>
+    <div class="ticks"><span>12/14</span><span>12/15</span><span>12/16</span><span>12/17</span><span>12/18</span><span>12/19</span><span>12/20</span></div>
+    <span>6時間最多</span><span>掲載区間</span><span>合計</span>
+  </div>
+  <div id="results" aria-live="polite"></div>
+  <div class="legend">濃い色ほど24時間の掲載件数が多くなります。掲載区間は1件以上あった24時間枠の数です。危険度への加点はありません。</div>
+</section>
+<section class="controls">
+  <div><h2>この表の見方</h2>
+    <p>NemesIIS の2行は同じ案件の検索語を変えた比較で、重複するため合算できません。PHP は予告、修正版公開、別の脆弱性が混ざり得る広い検索です。</p>
+    <p>数字は検索結果に含まれる記事の件数です。転載・続報を含み、検索した人数やSNSの投稿数を示すものではありません。</p>
+  </div>
+</section>
+<details><summary>取得方法・見出しの判定条件・制約</summary>
+  <ul>
+    <li>12月20日16時台にローカルから各語に when:7d を付けて取得した固定データです。リンク先は現在の検索結果に変わります。公開時刻が対象範囲内（開始含む、終了含まず）の項目を、検索ごとに GUID、なければリンクで重複排除しました。日付は掲載時刻で、当時の取得可能時刻は不明です。</li>
+    <li>各枠の4本の棒は前日16〜22時、22〜翌4時、4〜10時、10〜16時を示します。棒の高さは表示中の最大件数を基準にしています。背景色は0件、1〜2件、3〜5件、6〜14件、15件以上の5段階です。</li>
+    <li>見出し末尾の「 - 掲載元」を除き、英字の大小を区別せず文字列の部分一致で判定します。NemesIIS は通称か CVE-2026-142748、Cisco は ASA・FTD・該当CVEのいずれか、Keycloak と Node.js（NodeJSを含む）は製品名か該当CVEです。PHP は PHP を含み、さらに「脆弱性」「セキュリティ」「修正版」「Critical」「緊急」のいずれかを含むことを条件にしました。</li>
+    <li>指定5媒体は掲載元のドメインが ASCII.jp、窓の杜、Security NEXT、BleepingComputer、ITmedia 系のいずれかに一致する項目です。比較のために設定した範囲で、媒体の信頼性を評価した結果ではありません。各社のRSSを直接取得した件数とは異なります。</li>
+    <li>検索結果の抜け、更新、別案件の混入、同じ記事の再配信があります。0件から報道やリスクの有無は判定できません。Google ニュース検索RSSの継続提供、移行先の Power Automate からの接続、SNS連携はいずれも未検証です。</li>
+  </ul>
+</details>
+<p class="note">このファイルは集計値だけを保持します。自動更新や外部への送信は行いません。検索語のリンクを開く場合は外部に接続します。</p>
+</main>
+<script id="dataset" type="application/json">
+[
+ {
+  "name": "NemesIIS（通称）",
+  "query": "\"NemesIIS\"",
+  "url": "https://news.google.com/rss/search?q=%22NemesIIS%22+when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja",
+  "raw": [
+   1,
+   0,
+   4,
+   1,
+   3,
+   5,
+   3,
+   4,
+   5,
+   4,
+   8,
+   2,
+   0,
+   1,
+   2,
+   1,
+   2,
+   3,
+   4,
+   4,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "matched": [
+   1,
+   0,
+   4,
+   1,
+   3,
+   5,
+   3,
+   4,
+   5,
+   4,
+   8,
+   2,
+   0,
+   1,
+   2,
+   1,
+   2,
+   3,
+   4,
+   4,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "selected": [
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "NemesIIS（CVE）",
+  "query": "\"CVE-2026-142748\"",
+  "url": "https://news.google.com/rss/search?q=%22CVE-2026-142748%22+when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja",
+  "raw": [
+   1,
+   0,
+   2,
+   1,
+   1,
+   0,
+   3,
+   2,
+   2,
+   2,
+   2,
+   1,
+   0,
+   1,
+   3,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "matched": [
+   1,
+   0,
+   2,
+   1,
+   1,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   1,
+   0,
+   1,
+   3,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "selected": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "PHP 関連",
+  "query": "\"PHP\" \"脆弱性\"",
+  "url": "https://news.google.com/rss/search?q=%22PHP%22+%22%E8%84%86%E5%BC%B1%E6%80%A7%22+when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja",
+  "raw": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   2,
+   0,
+   1,
+   1,
+   1,
+   0,
+   7,
+   23,
+   12,
+   9,
+   4,
+   4,
+   12,
+   0,
+   3,
+   2,
+   0,
+   0,
+   1,
+   1
+  ],
+  "matched": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   6,
+   21,
+   12,
+   8,
+   4,
+   1,
+   12,
+   0,
+   2,
+   2,
+   0,
+   0,
+   0,
+   1
+  ],
+  "selected": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   6,
+   2,
+   1,
+   0,
+   0,
+   5,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "Cisco ASA / FTD",
+  "query": "\"CVE-2026-131524\"",
+  "url": "https://news.google.com/rss/search?q=%22CVE-2026-131524%22+when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja",
+  "raw": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   3,
+   2,
+   2,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "matched": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   1,
+   2,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "selected": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "Keycloak",
+  "query": "\"CVE-2026-127227\"",
+  "url": "https://news.google.com/rss/search?q=%22CVE-2026-127227%22+when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja",
+  "raw": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   5,
+   0,
+   1,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "matched": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "selected": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "Node.js 26",
+  "query": "\"CVE-2026-143945\"",
+  "url": "https://news.google.com/rss/search?q=%22CVE-2026-143945%22+when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja",
+  "raw": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   3,
+   2,
+   2,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "matched": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   3,
+   2,
+   2,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "selected": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+]
+</script>
+<script>
+const data = JSON.parse(document.getElementById("dataset").textContent);
+const mode = document.getElementById("mode");
+const sum = values => values.reduce((a,b)=>a+b,0);
+function draw() {
+  const max = Math.max(1, ...data.flatMap(item => item[mode.value]));
+  document.getElementById("results").innerHTML = data.map(item => {
+    const bins = item[mode.value];
+    let active = 0;
+    const days = Array.from({length:7}, (_,i) => {
+      const slots = bins.slice(i*4,i*4+4);
+      const total = sum(slots);
+      if (total) active++;
+      const level = [1,3,6,15].filter(x=>total>=x).length;
+      const label = `12/${14+i} 16時までの24時間で${total}件。6時間ごとに${slots.join("、")}件`;
+      const bars = slots.map(n=>`<i style="height:${n ? Math.max(8,n*100/max) : 0}%"></i>`).join("");
+      return `<div class="day i${level}" role="img" aria-label="${label}" title="${label}"><em>${14+i}日</em><b>${total}</b><div class="cells">${bars}</div></div>`;
+    }).join("");
+    return `<div class="row">
+      <div class="name"><b>${item.name}</b><small><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.query}</a></small></div>
+      <div class="ticks">${days}</div>
+      <div class="metric"><small>6時間最多</small>${Math.max(...bins)}件</div>
+      <div class="metric"><small>掲載区間</small>${active} / 7</div>
+      <div class="metric"><small>合計</small>${sum(bins)}件</div>
+    </div>`;
+  }).join("");
+}
+mode.addEventListener("change",draw);
+draw();
+</script>
+</body>
+</html>

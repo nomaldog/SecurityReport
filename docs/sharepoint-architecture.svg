@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"
+     role="img" aria-labelledby="title description" lang="ja">
+  <title id="title">SecurityReport｜移行後の全体構成</title>
+  <desc id="description">未導入の想定構成。Power Automate のクラウドフローが公開情報を収集し、任意の社内台帳と照合して SharePoint Online のリストを更新します。閲覧者は同じサイトの HTML ページを再読み込みし、最新の公開版を確認します。台帳は外部に送信しません。</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, sans-serif; font-size: 22px; fill: #17293e }
+      .title { font-size: 44px; font-weight: 700 }
+      .heading { fill: white; font-size: 29px; font-weight: 700 }
+      .label { font-size: 25px; font-weight: 700 }
+      .detail { fill: #465e74; font-size: 20px }
+      .blue { fill: #205eab; font-weight: 700 }
+      .teal { fill: #066d65; font-weight: 700 }
+      .small { font-size: 19px; font-weight: 700 }
+      .step { fill: white; font-size: 19px; font-weight: 700; text-anchor: middle }
+      .icon { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
+      .rule { fill: none; stroke: #cbd9e5; stroke-width: 1.5 }
+      .flow { fill: none; stroke: #284b68; stroke-width: 4; marker-end: url(#arrow) }
+    </style>
+    <marker id="arrow" viewBox="0 0 16 16" markerWidth="18" markerHeight="18"
+            markerUnits="userSpaceOnUse" refX="15" refY="8" orient="auto">
+      <path fill="#284b68" d="M0 0 16 8 0 16 3 8Z"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#f7f9fc"/>
+  <text x="48" y="78" class="title">SecurityReport｜移行後の全体構成</text>
+  <text x="50" y="126" fill="#465e74">画面は一度公開し、定期実行するフローでリストのデータを更新します。</text>
+  <rect x="1298" y="37" width="254" height="56" rx="28" fill="#fff3d8" stroke="#e3bd69"/>
+  <text x="1425" y="73" text-anchor="middle" font-weight="700" style="fill:#86500c">想定構成・未導入</text>
+
+  <!-- Inputs. The inventory is separate from every public source. -->
+  <g transform="translate(48 174)">
+    <rect width="252" height="368" rx="16" fill="white" stroke="#c8d6e2" stroke-width="2"/>
+    <path d="M0 16Q0 0 16 0H236Q252 0 252 16V72H0Z" fill="#39536b"/>
+    <text x="126" y="47" class="heading" text-anchor="middle">公開ソース</text>
+    <text x="20" y="117" class="label">公式情報</text>
+    <text x="20" y="149" class="detail">公的機関・ベンダー</text>
+    <path d="M20 170H232M20 266H232" class="rule"/>
+    <text x="20" y="212" class="label">参考報道</text>
+    <text x="20" y="244" class="detail">専門媒体の記事</text>
+    <text x="20" y="309" class="label">Google トレンド</text>
+    <text x="20" y="342" class="detail">日本の急上昇ワード</text>
+  </g>
+  <g transform="translate(48 571)">
+    <rect width="252" height="137" rx="16" fill="#fff" stroke="#7892a9" stroke-dasharray="7 5" stroke-width="2"/>
+    <g class="icon" color="#39536b" transform="translate(20 26)">
+      <rect x="1" y="12" width="24" height="19" rx="4"/>
+      <path d="M6 12V8a7 7 0 0 1 14 0v4M13 20v4"/>
+    </g>
+    <text x="56" y="51" font-size="22" font-weight="700">社内台帳（任意）</text>
+    <text x="20" y="87" class="detail">影響先の照合に利用</text>
+    <text x="20" y="116" class="detail">外部には送信しない</text>
+  </g>
+
+  <!-- Scheduled application logic. -->
+  <g transform="translate(360 174)">
+    <rect width="322" height="534" rx="16" fill="#edf4ff" stroke="#b0c9ed" stroke-width="2"/>
+    <path d="M0 16Q0 0 16 0H306Q322 0 322 16V72H0Z" fill="#205eab"/>
+    <text x="161" y="47" class="heading" text-anchor="middle">Power Automate</text>
+    <text x="161" y="119" class="label blue" text-anchor="middle">クラウドフロー（AP）</text>
+    <g class="icon" color="#205eab" transform="translate(28 150)">
+      <circle cx="14" cy="14" r="14"/>
+      <path d="M14 6v9l6 3"/>
+    </g>
+    <text x="70" y="173" class="label">15 分ごとに起動</text>
+    <text x="28" y="209">取得先ごとに周期を判定</text>
+    <path d="M27 232H295M27 466H295" class="rule"/>
+    <path d="M47 268V430" stroke="#8bb1de" stroke-width="4"/>
+    <g fill="#205eab">
+      <circle cx="47" cy="268" r="17"/>
+      <circle cx="47" cy="322" r="17"/>
+      <circle cx="47" cy="376" r="17"/>
+      <circle cx="47" cy="430" r="17"/>
+    </g>
+    <text x="47" y="275" class="step">1</text>
+    <text x="47" y="329" class="step">2</text>
+    <text x="47" y="383" class="step">3</text>
+    <text x="47" y="437" class="step">4</text>
+    <text x="82" y="276">収集</text>
+    <text x="82" y="330">正規化・照合</text>
+    <text x="82" y="384">採点・差分の判定</text>
+    <text x="82" y="438">リストへ保存</text>
+    <text x="161" y="509" class="blue" text-anchor="middle">常設サーバー不要</text>
+  </g>
+
+  <!-- Storage and presentation belong to the same SharePoint site. -->
+  <g transform="translate(744 174)">
+    <rect width="618" height="534" rx="16" fill="#e4f4f1" stroke="#9acdc5" stroke-width="2"/>
+    <path d="M0 16Q0 0 16 0H602Q618 0 618 16V72H0Z" fill="#08796f"/>
+    <text x="309" y="47" class="heading" text-anchor="middle">SharePoint Online</text>
+    <g transform="translate(20 94)">
+      <rect width="256" height="346" rx="12" fill="white" stroke="#afd6d0" stroke-width="1.5"/>
+      <g class="icon" color="#08796f" transform="translate(108 25)">
+        <ellipse cx="20" cy="8" rx="20" ry="8"/>
+        <path d="M0 8v28a20 8 0 0 0 40 0V8M0 22a20 8 0 0 0 40 0"/>
+      </g>
+      <text x="128" y="109" class="label" text-anchor="middle">リスト</text>
+      <text x="128" y="142" class="small teal" text-anchor="middle">データベース（DB）</text>
+      <path d="M22 164H234" class="rule"/>
+      <text x="23" y="205">案件・変更履歴</text>
+      <text x="23" y="245">トレンド</text>
+      <text x="23" y="285">取得状況</text>
+      <text x="23" y="325">公開版の管理</text>
+    </g>
+    <g transform="translate(342 94)">
+      <rect width="256" height="346" rx="12" fill="white" stroke="#afd6d0" stroke-width="1.5"/>
+      <g class="icon" color="#08796f" transform="translate(104 28)">
+        <rect width="48" height="38" rx="4"/>
+        <path d="M0 11H48M8 5.5h1M15 5.5h1M10 21h28M10 29h17"/>
+      </g>
+      <text x="128" y="109" class="label" text-anchor="middle">HTML ページ</text>
+      <text x="128" y="142" class="small teal" text-anchor="middle">フロントエンド</text>
+      <path d="M22 164H234" class="rule"/>
+      <text x="23" y="205">リスト連携で表示</text>
+      <text x="23" y="245">案件の検索</text>
+      <text x="23" y="285">詳細・採点根拠</text>
+      <text x="23" y="325">再読み込みで更新</text>
+    </g>
+    <text x="309" y="496" class="teal" text-anchor="middle">全件の保存が完了したら公開版を切り替え</text>
+  </g>
+
+  <!-- Reading direction follows the data, not the HTTP requests. -->
+  <path d="M306 434H353" class="flow"/>
+  <path d="M306 640H353" class="flow"/>
+  <path d="M688 434H737" class="flow"/>
+  <path d="M1028 434H1078" class="flow"/>
+  <path d="M1368 434H1417" class="flow"/>
+  <g transform="translate(1488 434)" text-anchor="middle">
+    <circle r="62" fill="#e5edf5"/>
+    <g class="icon" color="#284b68" style="stroke-width:4">
+      <circle cy="-14" r="16"/>
+      <path d="M-30 30v-4C-30 0 30 0 30 26v4Z"/>
+    </g>
+    <text y="113" class="label">閲覧者</text>
+    <text y="150" class="detail">ブラウザー</text>
+  </g>
+
+  <g transform="translate(48 754)">
+    <path d="M0 0H1504" class="rule"/>
+    <text x="0" y="57" class="label">移行時の検証</text>
+    <path d="M201 31V107" class="rule"/>
+    <text x="233" y="56">標準コネクタで取得できない外部 JSON や記事本文の接続方法を確認します。</text>
+    <text x="233" y="100">Google トレンドの CSV による手動補完と、閲覧者権限でのリスト連携を検証します。</text>
+  </g>
+</svg>

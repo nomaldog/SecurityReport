@@ -1,0 +1,19 @@
+system,importance,public,product,aliases,version
+メール中継基盤,高,1,Cisco Secure Email,Cisco ESA,
+社内メール,中,0,Cisco ESA,Cisco Secure Email,
+顧客ポータル,高,1,SiteGuard,SiteGuard Server Edition,7.0
+決済ゲートウェイ,高,1,Aster Gateway,,4.2.1
+予約管理システム,中,1,PHP,,8.3.2
+コーポレートサイト,低,1,PHP,,8.2.3
+認証基盤,高,1,NetScaler,Citrix ADC,13.0
+社内ポータル,中,0,Orbis VPN,,2.1.7
+データ連携基盤,中,0,Atlas Connect,,5.3.5
+開発サーバー,低,0,Sora Linux,,6.1.7
+勤怠管理,中,0,Node.js,,22.5.0
+在庫データベース,高,0,Nova DB,,2.3.4
+経費精算,中,0,Lake Server,,3.0.0
+監視システム,低,0,Harbor Monitor,,1.2.1
+ファイル共有,中,0,Aster Drive,,7.0.1
+バックアップ基盤,中,0,Luna Backup,,4.0.0
+業務ポータル,中,1,Cobalt CMS,,3.3.8
+検証サーバー,低,0,Slate Core,,1.0.0

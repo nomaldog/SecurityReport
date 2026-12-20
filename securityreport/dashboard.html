@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>脆弱性速報と検索トレンド | SecurityReport</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <header><div class="container top">
+    <div class="brand"><svg width="34" height="38" viewBox="0 0 36 40" fill="none" aria-hidden="true">
+      <path d="M18 2 33 8V18Q33 30 18 38Q3 30 3 18V8Z" stroke="#52e1c9" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M6 20h7l3-8 5 14 3-6h6" stroke="#f4fffd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>Security<span>Report</span></div>
+    <h1>脆弱性速報</h1>
+    <span id="demo" hidden>デモデータ</span>
+    <div class="grow"></div>
+    <div class="delta">
+      <select id="comparison" aria-label="公式情報の比較期間">
+        <option value="previous">前回収集から</option>
+        <option value="24">直近24時間</option>
+        <option value="168">直近7日</option>
+      </select>
+      <button id="changes" aria-haspopup="dialog"></button>
+    </div>
+    <span class="asof" id="asof"></span>
+    <button id="status" class="status"></button>
+  </div></header>
+  <main class="container">
+    <div class="tools">
+      <select id="period" aria-label="案件の表示期間">
+        <option value="week">直近7日</option>
+        <option value="all">全期間</option>
+        <option value="new">初回同期以降</option>
+        <option value="baseline">初回同期分</option>
+      </select>
+      <nav id="scopes" aria-label="影響範囲"></nav>
+      <button id="scoreHelp" class="guideButton" aria-label="スコアの算出根拠" aria-haspopup="dialog" aria-controls="scoreGuide">
+        <span aria-hidden="true">?</span>採点基準
+      </button>
+      <div class="grow"></div>
+      <button id="filterDay" hidden></button>
+      <label class="search"><i data-icon="search"></i>
+        <input id="query" type="search" placeholder="製品・CVE・システムを検索" aria-label="製品・CVE・システムを検索"></label>
+      <button id="switch" aria-pressed="false"></button>
+    </div>
+    <div class="layout">
+      <div class="board">
+        <section id="urgent" class="panel urgent hot"></section>
+        <section id="alert" class="panel alert hot"></section>
+        <section id="review" class="panel list" aria-label="確認リスト">
+          <div class="reviewNav" role="group" aria-label="表示する確認リスト">
+            <button class="priority" data-review="priority" aria-controls="reviewRows"></button>
+            <button class="daily" data-review="daily" aria-controls="reviewRows"></button>
+          </div>
+          <div id="reviewRows"></div>
+        </section>
+      </div>
+      <section class="panel trends" id="trends" aria-label="検索トレンド">
+        <div class="section-title"><i data-icon="pulse"></i><h2>検索トレンド</h2>
+          <b class="seven">直近7日</b><button id="trendInfo" aria-label="トレンドの取得状況と見方">取得元</button>
+        </div>
+        <div id="kinds" aria-label="トレンドの分類"></div>
+        <div class="trendHead"><span>検索語</span><span>検索量</span><span id="timelineRange"></span></div>
+        <div id="topics" class="topics"></div>
+        <div id="trendFoot"></div>
+      </section>
+      <aside id="calendar" hidden>
+        <section class="panel calendar">
+          <div class="section-title"><i data-icon="calendar"></i><h2>公開カレンダー</h2></div>
+          <div id="month"></div>
+          <div id="grid"></div>
+          <div class="legend"><span><b class="dot plan"></b>公開予定</span><span><b class="dot done"></b>公開済み</span>
+            <button id="today">今月</button></div>
+        </section>
+        <section class="panel agenda" id="agenda"></section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="dialogTitle">
+    <div class="modal-head"><h2 id="dialogTitle"></h2><button id="close" aria-label="閉じる"><i data-icon="x"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <dialog id="scoreGuide" aria-labelledby="scoreTitle">
+    <div class="modal-head">
+      <h2 id="scoreTitle">スコアの算出根拠</h2>
+      <button id="closeGuide" aria-label="採点基準を閉じる"><i data-icon="x"></i></button>
+    </div>
+    <div class="guideBody">
+      <p>確認の優先度を示す、このPoC独自の点数です。CVEまたは公開予告ごとに、<strong>成立した条件の最高点</strong>を採用します。点数は合算しません。</p>
+      <div id="guideCase" hidden>
+        <strong id="guideProduct"></strong>
+        <label id="guideChoose">同一修正の対象を確認 <select id="guideSubject"></select></label>
+        <div id="guideDecision" aria-live="polite"></div>
+        <div id="guideException"></div>
+      </div>
+      <table class="guideTable" aria-label="得点と成立条件">
+        <thead><tr><th scope="col">点数</th><th scope="col">基本区分</th><th scope="col">条件（＋はすべて必要）</th></tr></thead>
+        <tbody id="guideRules"></tbody>
+      </table>
+      <h3>条件の読み方</h3>
+      <dl>
+        <dt>KEV</dt><dd>CISAの悪用確認済み脆弱性リストへの掲載。認証不要、管理者権限、コード実行は、同じCVEのKEV説明文に該当する表現がある場合に判定します。</dd>
+        <dt>個別の警告</dt><dd>国内はJPCERT/CCの個別注意喚起またはIPAの個別「緊急」。CERT-EUも個別警告が対象です。月例の一括情報や一般的な啓発は除きます。</dd>
+        <dt>24時間条件</dt><dd>CVE公表とKEV初出の時刻差が24時間以内で、CVSS（v3.0、v3.1、v4.0）の同じ評価で基本値9.0以上かつ AV:N・PR:N・UI:N をすべて満たすことが条件です。</dd>
+        <dt>公式 Critical</dt><dd>ベンダーがCriticalと明記した場合に限ります。同じ発表に公開予定日時があり、未公開なら予定の24時間後まで70点の候補です。公開後は公開時の情報で採点し直します。</dd>
+      </dl>
+      <h3>一覧の点数と掲載先</h3>
+      <p>同じ修正版に複数のCVEがある場合は、個別に採点して最高点を表示します。直近7日に70点以上になった案件や重要な予告に対応する修正版公開は、現在70点未満でも警告に残ります。</p>
+      <p>報道件数、SNS、検索トレンド、社内台帳による加点はありません。台帳は影響先の判定と並び順に使います。</p>
+    </div>
+  </dialog>
+  <script type="application/json" id="data"><!--DATA--></script>
+  <script>/*SCRIPT*/</script>
+</body>
+</html>
